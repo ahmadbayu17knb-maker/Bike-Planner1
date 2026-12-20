@@ -13,11 +13,13 @@ jobs:
       - run: unzip -q bike-planner-source.zip
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
+      - name: Izin SDK Android
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
       - name: Build
         working-directory: beatku
         run: |
