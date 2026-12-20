@@ -1,7 +1,10 @@
 name: Build APK
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,11 +21,21 @@ jobs:
       - name: Build
         working-directory: beatku
         run: |
-          npm ci
-          npm run build
-          npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+          set -o pipefail
+          {
+            npm ci &&
+            npm run build &&
+            npx cap sync android &&
+            cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
+          } 2>&1 | tee $GITHUB_WORKSPACE/build-log.txt
       - uses: actions/upload-artifact@v5
         with:
           name: bike-planner-apk
           path: beatku/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Simpan log jika gagal
+        if: failure()
+        run: |
+          mkdir /tmp/log && cp build-log.txt /tmp/log/ 2>/dev/null || echo "log kosong" > /tmp/log/build-log.txt
+          cd /tmp/log && git init -q -b logs && git add . &&
+          git -c user.name=ci -c user.email=ci@local commit -qm log &&
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} logs
